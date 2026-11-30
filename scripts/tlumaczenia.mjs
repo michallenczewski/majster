@@ -9,6 +9,12 @@ const used = new Set();
 const call = /_t\(([^()]*)\)/g, lit = /(['"])((?:\\.|(?!\1).)*)\1/g;
 for (const f of files) for (const m of readFileSync(join(root, f), 'utf8').matchAll(call)) for (const l of m[1].matchAll(lit)) if (!/[=!]=\s*$/.test(m[1].slice(0, l.index))) used.add(l[2].replace(/\\(.)/g, '$1'));
 for (const m of readFileSync(join(root, 'renderer/index.html'), 'utf8').matchAll(/data-(?:t|tp|tip)="([^"]+)"/g)) used.add(m[1]);
+// napisy z przepisów: nazwy i opisy z ich danych, nazwy części i ostrzeżenia z kodu
+const { PRZEPISY } = await import(new URL('../renderer/przepisy/index.js', import.meta.url).href);
+for (const r of PRZEPISY) { used.add(r.nazwa); used.add(r.opis); for (const g of r.grupy) { used.add(g.nazwa); for (const q of g.parametry) { used.add(q.nazwa); used.add(q.opis); } } }
+for (const f of readdirSync(join(root, 'renderer/przepisy'))) for (const l of readFileSync(join(root, 'renderer/przepisy', f), 'utf8').split('\n'))
+  if (/o\.push\(\[|bryla:.*druk:/.test(l)) for (const m of l.matchAll(/'([A-ZŁŻŚ][^']{3,})'/g)) used.add(m[1]);
+for (const f of ['panel.js', 'projekt.js']) for (const m of readFileSync(join(root, 'renderer', f), 'utf8').matchAll(/(?:wstaw\(|blad: )'([^']+)'/g)) used.add(m[1]);
 const window = {}; new Function('window', readFileSync(join(root, 'renderer/lang/en.js'), 'utf8'))(window);
 const dict = window.MAJSTER_EN || {};
 // napisy podawane do _t przez zmienną (np. lista skrótów) stoją w kodzie jako zwykłe literały

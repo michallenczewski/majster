@@ -1,7 +1,7 @@
 {
   "name": "majster",
   "productName": "Majster",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Majster — dopracowywanie parametrycznych modeli do druku 3D",
   "author": "Michał Lenczewski",
   "license": "MIT",
@@ -12,7 +12,8 @@
     "web": "node scripts/serve.mjs",
     "tlumaczenia": "node scripts/tlumaczenia.mjs",
     "sprawdzian": "electron scripts/sprawdzian-program.js",
-    "dist": "electron-builder --publish never"
+    "dist": "electron-builder --publish never",
+    "model": "node scripts/model-ps2026.mjs"
   },
   "devDependencies": {
     "electron": "^42.0.0",
@@ -65,6 +66,16 @@
       "allowToChangeInstallationDirectory": true,
       "shortcutName": "Majster"
     },
-    "afterSign": "build/adhoc.js"
+    "afterSign": "build/adhoc.js",
+    "fileAssociations": [
+      {
+        "ext": "majster",
+        "name": "Projekt Majstra",
+        "description": "Projekt Majstra",
+        "mimeType": "application/x-majster",
+        "role": "Editor",
+        "rank": "Owner"
+      }
+    ]
   }
 }

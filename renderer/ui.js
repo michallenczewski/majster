@@ -14,12 +14,14 @@ export function zagraj(b, klasa) { b.classList.remove('tak', 'nie', 'wlacz', 'wy
 
 // Wciśnięcie: klasa .wcis zamiast :active, trzymana co najmniej 90 ms
 document.addEventListener('pointerdown', e => {
-  const b = e.target.closest && e.target.closest('.ib, .menu button'); if (!b || e.button || b.disabled) return;
+  const b = e.target.closest && e.target.closest('.ib, .tb, .primary, .menu button, .seg > button, .pfold'); if (!b || e.button || b.disabled) return;
   b.classList.add('wcis'); const t0 = performance.now();
   const up = () => { removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
     setTimeout(() => b.classList.remove('wcis'), Math.max(0, 90 - (performance.now() - t0))); };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
+// „tak” po kliknięciu przycisku z tekstem
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tb, .primary, .pfold'); if (b && !b.disabled) zagraj(b, 'tak'); });
 // przycisk kliknięty myszą nie zatrzymuje fokusu klawiatury
 document.addEventListener('click', e => {
   if (e.detail === 0) return;
@@ -40,12 +42,26 @@ function hintShow(el) {
 }
 export function hintHide() { clearTimeout(hintT); if (hintEl) hintLast = Date.now(); hintEl = null; $('#hint').classList.remove('on'); }
 document.addEventListener('pointerover', e => {
-  const el = e.target.closest && e.target.closest('.ib[data-tip]'); if (!el || el === hintEl) return;
+  const el = e.target.closest && e.target.closest('.ib[data-tip], .lab[data-tip]'); if (!el || el === hintEl) return;
   hintHide(); hintEl = el;
   hintT = setTimeout(() => { if (hintEl === el) hintShow(el); }, Date.now() - hintLast < 400 ? 0 : 500);
 });
-document.addEventListener('pointerout', e => { const el = e.target.closest && e.target.closest('.ib'); if (el && el === hintEl && !el.contains(e.relatedTarget)) hintHide(); });
+document.addEventListener('pointerout', e => { const el = e.target.closest && e.target.closest('.ib, .lab'); if (el && el === hintEl && !el.contains(e.relatedTarget)) hintHide(); });
 addEventListener('pointerdown', hintHide, true); addEventListener('wheel', hintHide, { passive: true });
+
+/* ---------- zakładki ---------- */
+// wspólny wskaźnik przeskakuje pod przycisk z klasą .on (wytyczne układu, punkt 3)
+for (const seg of document.querySelectorAll('.seg')) {
+  const ind = document.createElement('div'); ind.className = 'ind cicho'; seg.prepend(ind); let first = true;
+  const move = () => {
+    const on = seg.querySelector(':scope > button.on'); ind.style.opacity = on ? 1 : 0; if (!on || !on.offsetWidth) return;
+    ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`;
+    if (first) { first = false; requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.remove('cicho'))); }
+  };
+  new MutationObserver(move).observe(seg, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true });
+  new ResizeObserver(() => { ind.classList.add('cicho'); move(); requestAnimationFrame(() => ind.classList.remove('cicho')); }).observe(seg);
+  move();
+}
 
 /* ---------- menu ---------- */
 // Wiersz: '-' (kreska), { info } (przygaszony napis) albo { t, f, k, on, acc }
@@ -71,10 +87,11 @@ function fill(rows) {
   }
 }
 function place() {
-  const r = menuFor.getBoundingClientRect(), w = menu.offsetWidth;
-  menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+  const r = menuFor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
+  // przyciski w lewej części okna otwierają menu od swojej lewej krawędzi
+  menu.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left < innerWidth / 2 || menuFor.id === 'setPick' ? r.left : r.right - w)) + 'px';
   // menu z górnego paska unosi się 12 px pod górną krawędzią widoku
-  menu.style.top = (menuFor.closest('header') ? $('#view').getBoundingClientRect().top + 12 : r.bottom + 6) + 'px';
+  menu.style.top = (menuFor.closest('header') ? $('#view').getBoundingClientRect().top + 12 : r.bottom + 6 + h > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + 'px';
 }
 export function toggleMenu(btn, rows, keyboard) {
   if (menuFor === btn) { closeMenu(); return; }

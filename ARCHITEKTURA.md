@@ -1,6 +1,6 @@
 # Architektura Majstra
 
-Stan na 30 listopada 2026: etap 1 z `SZPULA_BRIEF.md` (okno, belka, ustawienia, motywy, języki, widok 3D z płytą drukarki). Przepisów, Manifolda, panelu wymiarów, eksportu i otwierania części w Bambu Studio jeszcze nie ma.
+Stan na 30 listopada 2026, wersja 0.2: przepis PS 2026 z panelem wymiarów, widoki, przekrój, lista części z ostrzeżeniami, pliki `.majster`, zestawy wymiarów, eksport 3MF i STL. Nie ma jeszcze otwierania w Bambu Studio, przepisów użytkownika ani wydań na GitHubie.
 
 ## Z czego się składa
 
@@ -8,19 +8,51 @@ Electron i JavaScript w modułach, bez kroku budowania. Ta sama zawartość `ren
 
 | Plik | Co robi |
 |---|---|
-| `main.js` | okno i jego położenie, menu na Macu, ustawienia na dysku, aktualizacje |
-| `preload.js` | most `window.api` między oknem a `main.js` |
-| `renderer/web-api.js` | zastępczy most dla wersji przeglądarkowej |
-| `renderer/app.js` | ustawienia, motyw, skróty, aktualizacje, polecenia testowe `window.majsterTest` |
-| `renderer/ui.js` | wspólne reakcje przycisków, podpowiedzi, menu i komunikaty |
-| `renderer/viewer.js` | scena three.js, kamera, nawigacja, płyta drukarki |
-| `renderer/i18n.js`, `renderer/lang/en.js` | funkcja `_t` i angielski słownik |
+| `main.js` | okno, menu na Macu, pliki i okienka systemowe, ustawienia na dysku, aktualizacje |
+| `preload.js` | most `window.api` między oknem a `main.js`; `renderer/web-api.js` to jego odpowiednik w przeglądarce (pliki w pamięci) |
+| `renderer/app.js` | łączy całość: projekt, obliczenia, pliki, eksport, widoki, ustawienia, skróty, sprawdziany (`window.majsterTest`) |
+| `renderer/projekt.js` | bieżące wymiary, format `.majster`, niezapisane zmiany, stan między uruchomieniami |
+| `renderer/panel.js` | panel wymiarów, lista części, ostrzeżenia |
+| `renderer/silnik.js`, `watek.js` | kolejka obliczeń i osobny wątek |
+| `renderer/geometria.js` | Manifold, narzędzia dla przepisów, siatki, krawędzie, układanie na płycie |
+| `renderer/przepisy/` | przepisy i ich lista (`index.js`) |
+| `renderer/eksport.js`, `macierze.js` | zapis 3MF i STL, macierze położeń |
+| `renderer/viewer.js` | scena three.js, kamera, nawigacja, widoki, przekrój |
+| `renderer/ui.js` | reakcje przycisków, zakładki, podpowiedzi, menu, komunikaty |
+| `renderer/i18n.js`, `lang/en.js` | funkcja `_t` i angielski słownik |
+| `scripts/model-ps2026.mjs` | kontrola przepisu w Node: kolizje, zatrzaski, druk w powietrzu, pliki 3MF i STL |
 
-Motyw i język są w `localStorage` (język okno przekazuje też do `main.js`, żeby przetłumaczyć menu na Macu), a położenie okna w `ustawienia.json` w danych programu.
+W `localStorage` są: motyw, język, projekt, zestawy wymiarów, rodzaj filamentu i zwinięte grupy. W `ustawienia.json` w danych programu: położenie okna i ostatni plik.
+
+## Przepisy
+
+Przepis to moduł z polami:
+
+| Pole | Co zawiera |
+|---|---|
+| `id`, `wersja`, `nazwa`, `opis` | `wersję` podnosimy, gdy stare wymiary dałyby inny kształt albo zmienia się lista parametrów; plik z nowszą wersją jest odrzucany |
+| `grupy` | grupy z `parametry`: liczba (`min`, `max`, `krok`, `jedn`) albo `typ: 'przelacznik'`. `scianka: true` włącza ostrzeżenie poniżej 0,8 mm, a `gdy` ogranicza je do włączonego przełącznika |
+| `czesci(p, g)` | części: `bryla` (pozycja użytkowa), `druk` (macierz do druku, spód na z = 0) i `sztuki`, a w nich `zlozone` (macierz), `rozsun` (mm), `obrocRozlozone` (stopnie) i nieobowiązkowo `plyta` (macierz). Gdy choć jedna sztuka nie ma `plyta`, program układa wszystkie rzędami |
+| `kontekst(p, g)` | nieobowiązkowo: bryły tylko do podglądu |
+| `ostrzezenia(p)` | nieobowiązkowo: lista `[napis, wartości]` |
+
+`g` to narzędzia z `geometria.js`. Każda bryła utworzona w trakcie obliczeń jest zapamiętywana i zwalniana po nich; `clone()` celowo nie jest śledzone, więc przepisy go nie używają.
+
+Podczas przeciągania suwaka okrąg ma 72 odcinki, a po puszczeniu i przy eksporcie 200. Naraz liczy się jedno zlecenie, a z czekających zostaje ostatnie. Eksport zawsze czeka na pełny wynik dla wymiarów widocznych w panelu. Gdy modelu nie da się zbudować, widać ostatni poprawny, a eksport jest zablokowany.
+
+## Pliki
+
+`.majster` to JSON: `format`, `wersjaPliku`, `przepis`, `wersjaPrzepisu`, `parametry`. Nieznane parametry pomijamy, a brakujące i błędne poprawiamy (projekt jest wtedy niezapisany). `main.js` pozwala oknu czytać i zapisywać tylko pliki wybrane w okienku, otwarte dwuklikiem i ostatnio otwarty. Okno działa pod adresem `majster://app/`, który podaje tylko pliki z `renderer/`, więc nie przeczyta dysku przez `fetch`. Zapis jest atomowy.
+
+Operacje na plikach stoją w jednej kolejce (`kolej` w `app.js`), także wczytanie ostatniego pliku przy starcie, więc żadna nie przepada ani nie wyprzedza innej. Po pytaniu o niezapisane zmiany plik jest czytany od nowa. Przy odczycie i zapisie zapamiętujemy odcisk treści; gdy na dysku jest inna, zapis pyta przed zastąpieniem. Ostatni plik, którego przy starcie nie da się bezpiecznie odczytać (brak, uszkodzony, z nowszej wersji), jest odpinany, a wymiary zostają jako niezapisane. Cofnij i Ponów działają na wymiarach do otwarcia innego pliku albo zamknięcia programu (do 200 kroków; przeciągnięcie suwaka to jeden).
+
+Przed otwarciem innego pliku albo rozpoczęciem od nowa program pyta o niezapisane zmiany. Przy zamykaniu nie pyta, bo wymiary wracają po ponownym uruchomieniu.
 
 ## Widok 3D
 
-Milimetry, oś Z w górę, pole widzenia 35°. Płyta P1S ma 256 × 256 mm i środek w punkcie (0, 0). Części będą trafiać do `viewer.content`. Punktem obrotu jest środek części, a gdy ich nie ma, środek płyty. Przybliżanie celuje w punkt pod kursorem; przez chwilę trwania jednego ruchu kółkiem cel się nie zmienia.
+Milimetry, oś Z w górę, pole widzenia 35°. Płyta P1S ma 256 × 256 mm i środek w punkcie (0, 0); widać ją w widoku Stół. Punktem obrotu jest środek części, a na stole środek płyty. Przybliżanie celuje w punkt pod kursorem, a przy przekroju w jego płaszczyznę; podczas jednego ruchu kółkiem cel się nie zmienia.
+
+Przekrój jest pionową płaszczyzną. Wypełnienie powstaje osobno dla każdej sztuki w buforze szablonu: tylne ścianki dodają, przednie odejmują, a płaszczyzna rysuje się tam, gdzie wynik jest różny od zera. Po każdej sztuce bufor jest czyszczony, więc kolejność rysowania (`renderOrder`) ma znaczenie.
 
 | Ruch | Działanie |
 |---|---|
@@ -34,11 +66,11 @@ W Modo lewy przycisk należy do wybranego narzędzia; Majster nie ma narzędzi, 
 
 Rozpoznawanie kółka i gładzika (`Viewer.wheel`) opiera się na kształcie zdarzeń przeglądarki. Gdy w trakcie ruchu na gładziku (przerwa do 250 ms) trafi się zdarzenie podobne do kółka, nadal należy do gładzika. Zdarzenie z Ctrl zawsze przybliża, z ograniczeniem siły.
 
-## Model PS 2026 poza programem
+## Kołnierz PS 2026
 
-Zanim powstanie silnik przepisów, `scripts/model-ps2026.mjs` liczy kołnierz w Manifoldzie 1:1 z `ps2026_filtr_grid.scad`, zapisuje 3MF i STL do `modele/ps2026-domyslne/` (poza repozytorium) i wypisuje kontrolę kolizji oraz druku w powietrzu. Manifold (Apache-2.0) i fflate (MIT) bierze z Modo; do programu trafią razem z silnikiem, z licencjami. Wymiary lampy są niezmierzone.
+`renderer/przepisy/ps2026.js` odpowiada `ps2026_filtr_grid.scad`, z jedną zmianą kształtu: ząbek wystaje spod półki o `zabek` (0,4 mm), a w pliku OpenSCAD dwa razy tyle. Zachodzi więc na występ o 0,25 mm zamiast 0,65 mm. Wysoki ząbek (`3 × zabek` ponad `polka_b_t`) jest u góry ucinany równo z burtą. Zakres średnicy okna jest szerszy niż w makiecie (do 190 mm), żeby pasował też do większych kloszy.
 
-Wynik z 30 listopada 2026 dla wartości domyślnych: haczyk trafia w kieszonkę, występy mieszczą się pod półkami, a w pozycji zamkniętej nic się nie zderza. Do poprawy: ząbek zderza się z występem podczas obrotu (wystaje 0,8 mm przy luzie 0,15 mm), a w ułożeniu do druku półka (od 3,6 mm) i języczek (od 9,6 mm) zaczynają się w powietrzu.
+Kontrola dla wartości domyślnych: haczyk trafia w kieszonkę i blokuje rozsunięcie, występy mieszczą się pod półkami, a docisk pasuje otwarty i zamknięty. Do poprawy po uzgodnieniu z Michałem: w ułożeniu do druku półka (od 3,6 mm) i języczek (od 9,6 mm) zaczynają się w powietrzu; program o tym ostrzega. Wymiary lampy są niezmierzone.
 
 ## Ikona
 
@@ -53,6 +85,8 @@ Kod z Kajetu: najnowsze wydanie `michallenczewski/majster` na GitHubie, plik wed
 | Część | Źródło | Licencja |
 |---|---|---|
 | `renderer/vendor/three.*` | three.js r187, pliki z wydania skopiowane z Modo | MIT (`three.LICENSE`) |
+| `renderer/vendor/manifold/` | Manifold (silnik brył), commit 8c41f36 z 21.11.2026, pliki z Modo (ich pochodzenie opisuje `ARCHITEKTURA.md` Modo) | Apache-2.0 (`LICENSE`) |
+| `renderer/vendor/fflate/` | fflate (ZIP do 3MF), skompilowany w Modo, z atrapą wątków `node-worker.js` | MIT (`LICENSE`) |
 | okno, zapis ustawień, aktualizacje, serwer testowy, skrypt tłumaczeń | Kajet | MIT |
 | reakcje przycisków, podpowiedzi i zakładki | `rodzina/` (wzorzec i wytyczne) | Michał |
 | układ, kolory i nawigacja | `makieta/index.html` | MIT |

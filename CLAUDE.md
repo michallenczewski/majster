@@ -12,7 +12,7 @@ Majster służy do dopracowywania parametrycznych modeli („przepisów”): zmi
 ## Jak pracujemy
 
 - Zmiana w oknie: `test-w-przegladarce`, a wygląd także `rodzina-interfejs`.
-- Zmiana w procesie głównym albo w widoku 3D: `sprawdziany` (prawdziwy program).
+- Zmiana w procesie głównym, w plikach, obliczeniach albo w widoku 3D: `sprawdziany` (prawdziwy program). Zmiana przepisu: także `node scripts/model-ps2026.mjs`.
 - Zgłoszony błąd najpierw staje się przypadkiem w sprawdzianach, potem go naprawiamy.
 - Nowy napis: `tlumaczenia`.
 - Instalator na Maca: tylko na prośbę Michała (`instalka-mac`).
@@ -20,6 +20,10 @@ Majster służy do dopracowywania parametrycznych modeli („przepisów”): zmi
 
 ## Zasady kodu
 
+- Geometrię liczy tylko wątek (`watek.js`), nigdy okno. Przepisy nie znają okna i działają też w Node.
+- Zmieniasz kształt albo parametry przepisu? Podnieś jego `wersja` i zadbaj o stare pliki. Każdą różnicę względem pliku OpenSCAD opisz w `ARCHITEKTURA.md` i powiedz o niej Michałowi.
+- Eksport powstaje wyłącznie z pełnej dokładności i z wymiarów widocznych w panelu.
+- Program nie gubi pracy: nie porzuca niezapisanych zmian ani nie nadpisuje plików bez pytania.
 - Jednostką w widoku 3D i w przepisach jest milimetr, a oś Z idzie w górę.
 - Widok rysuje tylko wtedy, gdy coś się zmieniło (`viewer.redraw()`), nie w ciągłej pętli.
 - Nawigacja ma działać jak w Modo (tabela w `ARCHITEKTURA.md`).

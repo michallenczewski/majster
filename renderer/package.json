@@ -1,0 +1,4 @@
+{
+  "//": "Pliki w renderer/ to moduły ES, dzięki temu skrypty w scripts/ wczytują je w Node bez ostrzeżeń.",
+  "type": "module"
+}

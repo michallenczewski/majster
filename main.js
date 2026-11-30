@@ -1,6 +1,6 @@
 // Majster — proces główny: okno, ustawienia na dysku i aktualizacje. Szkielet przeniesiony z Kajetu (MIT).
 // Szczegóły w ARCHITEKTURA.md.
-const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, Menu, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, Menu, screen, dialog, protocol } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fsp = fs.promises;
@@ -12,9 +12,24 @@ const { Readable } = require('stream');
 const isMac = process.platform === 'darwin';
 const isWin = process.platform === 'win32';
 
+/* ---------- pliki programu ---------- */
+// Okno działa pod adresem majster://app/ i widzi tylko folder renderer/. Pod file:// mogłoby przez fetch czytać cały dysk.
+protocol.registerSchemesAsPrivileged([{ scheme: 'majster', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+const RENDERER = path.join(__dirname, 'renderer'), ADRES = 'majster://app/index.html';
+const TYPY = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.wasm': 'application/wasm' };
+async function podaj(req) {
+  const brak = new Response('', { status: 404 });
+  try {
+    const u = new URL(req.url); if (u.host !== 'app' || req.method !== 'GET') return brak;
+    const f = path.resolve(RENDERER, '.' + decodeURIComponent(u.pathname)), typ = TYPY[path.extname(f)];
+    if (!typ || !f.startsWith(RENDERER + path.sep)) return brak;
+    return new Response(await fsp.readFile(f), { headers: { 'Content-Type': typ, 'Cache-Control': 'no-store' } });
+  } catch (e) { return brak; }
+}
+
 /* ---------- ustawienia ---------- */
 const settingsFile = () => path.join(app.getPath('userData'), 'ustawienia.json');
-let settings = { bounds: null, maximized: false };
+let settings = { bounds: null, maximized: false, file: null };
 function loadSettings() { try { Object.assign(settings, JSON.parse(fs.readFileSync(settingsFile(), 'utf8'))); } catch (e) {} }
 // zapis ustawień odroczony (ruch okna wysyła dziesiątki zdarzeń na sekundę) i atomowy
 let settingsT = 0;
@@ -29,6 +44,120 @@ ipcMain.on('chrome-colors', (e, bg, fg) => {
   const w = BrowserWindow.fromWebContents(e.sender);
   if (isWin && w) try { w.setTitleBarOverlay({ color: bg, symbolColor: fg, height: 52 }); } catch (err) {}
 });
+
+/* ---------- pliki ---------- */
+// Okno może czytać i zapisywać tylko pliki wybrane przez użytkownika: w okienku systemowym, dwuklikiem albo ostatnio otwarty.
+const EXT = '.majster', MAX = 4 * 1048576;
+const dozwolone = new Set();
+const klucz = f => path.resolve(String(f));
+const odcisk = text => crypto.createHash('sha256').update(text).digest('hex');   // po nim poznajemy, że plik zmienił się poza programem
+const plik = f => ({ path: f, name: path.basename(f) });
+const oknoZ = e => BrowserWindow.fromWebContents(e.sender);
+function sprawdz(f) { const k = klucz(f); if (!dozwolone.has(k)) throw new Error('plik spoza wybranych'); return k; }
+let tmpN = 0;
+// zapis odporny na awarie (z Kajetu): plik tymczasowy obok, fsync, podmiana; na Windows kilka prób
+async function writeAtomic(file, data) {
+  const tmp = file + '.' + process.pid + '.' + (++tmpN) + '.tmp';
+  try {
+    const fh = await fsp.open(tmp, 'w');
+    try { await fh.writeFile(data); await fh.sync(); } finally { await fh.close(); }
+    for (const ms of [0, 50, 100, 200, 400, 800]) {
+      if (ms) await new Promise(r => setTimeout(r, ms));
+      try { await fsp.rename(tmp, file); return; } catch (err) { if (!/^(EPERM|EBUSY|EACCES)$/.test(err.code) || ms === 800) throw err; }
+    }
+  } catch (err) { await fsp.unlink(tmp).catch(() => {}); throw err; }
+}
+async function czytaj(f) {
+  const k = sprawdz(f), st = await fsp.stat(k);
+  if (!st.isFile() || st.size > MAX) throw new Error('zły plik');
+  const text = await fsp.readFile(k, 'utf8');
+  return { ...plik(k), text, odcisk: odcisk(text) };
+}
+const filtry = () => [{ name: 'Majster', extensions: ['majster'] }];
+const folder = () => (settings.file ? path.dirname(settings.file) : app.getPath('documents'));
+// null = anulowano albo nie da się przeczytać ({ error })
+ipcMain.handle('file-open', async e => {
+  const r = await dialog.showOpenDialog(oknoZ(e), { defaultPath: folder(), properties: ['openFile'], filters: filtry() });
+  if (r.canceled || !r.filePaths[0]) return null;
+  dozwolone.add(klucz(r.filePaths[0]));
+  try { return await czytaj(r.filePaths[0]); } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('file-read', async (e, f) => { try { return await czytaj(f); } catch (err) { return { error: err.message, missing: err.code === 'ENOENT' }; } });
+// znany: odcisk treści, którą okno ostatnio czytało albo zapisało; inna treść na dysku = pytanie (null = anulowano)
+ipcMain.handle('file-save', async (e, f, text, znany) => {
+  try {
+    const k = sprawdz(f); let jest = null;
+    try { jest = odcisk(await fsp.readFile(k, 'utf8')); } catch (err) { if (err.code !== 'ENOENT') throw err; }
+    if (jest && jest !== znany && jest !== odcisk(String(text))) {
+      const r = await dialog.showMessageBox(oknoZ(e), { type: 'warning', message: _t('Ten plik zmienił się poza Majstrem. Zastąpić go?'), detail: path.basename(k), buttons: [_t('Zastąp'), _t('Anuluj')], defaultId: 1, cancelId: 1, noLink: true });
+      if (r.response !== 0) return null;
+    }
+    await writeAtomic(k, String(text)); return { ...plik(k), odcisk: odcisk(String(text)) };
+  } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('file-save-as', async (e, name, text) => {
+  const r = await dialog.showSaveDialog(oknoZ(e), { defaultPath: path.join(folder(), nazwaPliku(name) + EXT), filters: filtry() });
+  if (r.canceled || !r.filePath) return null;
+  const f = klucz(r.filePath);
+  try {
+    // okienko systemowe pyta o zastąpienie tylko dla nazwy, którą samo zwróciło; po dopisaniu rozszerzenia pytamy my
+    const g = f.toLowerCase().endsWith(EXT) ? f : f + EXT;
+    if (g !== f && fs.existsSync(g) && !(await zastap(e, [path.basename(g)]))) return null;
+    await writeAtomic(g, String(text)); dozwolone.add(g); return { ...plik(g), odcisk: odcisk(String(text)) };
+  } catch (err) { return { error: err.message }; }
+});
+// plik otwarty teraz (zapamiętany do następnego uruchomienia)
+ipcMain.handle('file-current', (e, f) => { settings.file = f ? sprawdz(f) : null; saveSettings(); const w = oknoZ(e); if (isMac && w) w.setRepresentedFilename(settings.file || ''); });
+ipcMain.handle('ask-save', async (e, name) => {
+  const r = await dialog.showMessageBox(oknoZ(e), { type: 'question', message: _t('Zapisać zmiany?'), detail: String(name || '').slice(0, 200),
+    buttons: [_t('Zapisz'), _t('Nie zapisuj'), _t('Anuluj')], defaultId: 0, cancelId: 2, noLink: true });
+  return ['save', 'discard', 'cancel'][r.response] || 'cancel';
+});
+async function zastap(e, names) {
+  const r = await dialog.showMessageBox(oknoZ(e), { type: 'warning', message: _t('Zastąpić istniejące pliki?'), detail: names.join('\n'),
+    buttons: [_t('Zastąp'), _t('Anuluj')], defaultId: 1, cancelId: 1, noLink: true });
+  return r.response === 0;
+}
+function nazwaPliku(n) {
+  let s = String(n || '').replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '').replace(/[. ]+$/, '').slice(0, 100);
+  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(s)) s += '_';
+  return s || 'Majster';
+}
+ipcMain.handle('export-3mf', async (e, name, data) => {
+  const r = await dialog.showSaveDialog(oknoZ(e), { defaultPath: path.join(folder(), nazwaPliku(name) + '.3mf'), filters: [{ name: '3MF', extensions: ['3mf'] }] });
+  if (r.canceled || !r.filePath) return null;
+  try {
+    const f = r.filePath.toLowerCase().endsWith('.3mf') ? r.filePath : r.filePath + '.3mf';
+    if (f !== r.filePath && fs.existsSync(f) && !(await zastap(e, [path.basename(f)]))) return null;
+    await writeAtomic(f, Buffer.from(data)); return plik(f);
+  } catch (err) { return { error: err.message }; }
+});
+ipcMain.handle('export-stl', async (e, files) => {
+  const r = await dialog.showOpenDialog(oknoZ(e), { defaultPath: folder(), properties: ['openDirectory', 'createDirectory'], buttonLabel: _t('Zapisz tutaj') });
+  if (r.canceled || !r.filePaths[0]) return null;
+  try {
+    const uzyte = new Set(), list = files.map(x => {   // każda część ma własny plik, nawet gdyby nazwy wyszły takie same
+      let n = nazwaPliku(x.name), k = 2; const b = n; while (uzyte.has(n.toLowerCase())) n = b + ' ' + k++;
+      uzyte.add(n.toLowerCase()); return { f: path.join(r.filePaths[0], n + '.stl'), data: x.data };
+    });
+    const sa = list.filter(x => fs.existsSync(x.f)).map(x => path.basename(x.f));
+    if (sa.length && !(await zastap(e, sa))) return null;
+    for (const x of list) await writeAtomic(x.f, Buffer.from(x.data));
+    return { ...plik(r.filePaths[0]), count: list.length };
+  } catch (err) { return { error: err.message }; }
+});
+// plik otwarty dwuklikiem: czeka, aż okno będzie gotowe
+let czeka = null, gotowe = false;
+function otworzZSystemu(f) {
+  if (!f || !String(f).toLowerCase().endsWith(EXT)) return;
+  dozwolone.add(klucz(f));
+  const w = BrowserWindow.getAllWindows()[0];
+  if (gotowe && w) { if (w.isMinimized()) w.restore(); w.focus(); w.webContents.send('open-path', klucz(f)); }
+  else { czeka = klucz(f); if (!w && app.isReady()) createWindow(); }
+}
+const zArgumentow = (argv, cwd) => { const a = argv.slice(1).find(x => !x.startsWith('-') && x.toLowerCase().endsWith(EXT)); return a && path.resolve(cwd || process.cwd(), a); };
+ipcMain.handle('ready', () => { gotowe = true; const f = czeka; czeka = null; return { open: f, last: settings.file }; });
+app.on('open-file', (e, f) => { e.preventDefault(); otworzZSystemu(f); });
 
 /* ---------- aktualizacje (z Kajetu) ---------- */
 const REPO = 'michallenczewski/majster';
@@ -99,9 +228,12 @@ ipcMain.on('lang', (e, l) => { const v = l === 'en' ? 'en' : 'pl'; if (v !== lan
 function setMenu() {
   if (!isMac) { Menu.setApplicationMenu(null); return; }
   const sep = { type: 'separator' }, r = (role, label) => ({ role, label });
+  // skróty obsługuje okno (także na Windows, gdzie menu nie ma); menu tylko je pokazuje
+  const cmd = (c, label, accelerator) => ({ label, accelerator, registerAccelerator: false, click: (i, win) => { const w = win || BrowserWindow.getAllWindows()[0]; if (w) w.webContents.send('menu-cmd', c); } });
   const t = [
     { label: 'Majster', submenu: [r('about', _t('O programie Majster')), sep, r('hide', _t('Ukryj Majstra')), r('hideOthers', _t('Ukryj pozostałe')), r('unhide', _t('Pokaż wszystkie')), sep, r('quit', _t('Zakończ Majstra'))] },
-    { label: _t('Edycja'), submenu: [r('undo', _t('Cofnij')), r('redo', _t('Ponów')), sep, r('cut', _t('Wytnij')), r('copy', _t('Kopiuj')), r('paste', _t('Wklej')), r('selectAll', _t('Zaznacz wszystko'))] },
+    { label: _t('Plik'), submenu: [cmd('open', _t('Otwórz…'), 'Cmd+O'), sep, cmd('save', _t('Zapisz'), 'Cmd+S'), cmd('save-as', _t('Zapisz jako…'), 'Shift+Cmd+S'), sep, cmd('export-3mf', _t('Eksportuj 3MF…'), 'Cmd+E')] },
+    { label: _t('Edycja'), submenu: [cmd('undo', _t('Cofnij'), 'Cmd+Z'), cmd('redo', _t('Ponów'), 'Shift+Cmd+Z'), sep, r('cut', _t('Wytnij')), r('copy', _t('Kopiuj')), r('paste', _t('Wklej')), r('selectAll', _t('Zaznacz wszystko'))] },
     { label: _t('Widok'), submenu: [r('togglefullscreen', _t('Pełny ekran'))] },
     { label: _t('Okno'), role: 'window', submenu: [r('minimize', _t('Minimalizuj')), r('zoom', _t('Powiększ')), r('close', _t('Zamknij')), sep, r('front', _t('Wszystkie okna na wierzch'))] },
   ];
@@ -121,7 +253,7 @@ function createWindow() {
   const b = boundsOnScreen(settings.bounds), dark = nativeTheme.shouldUseDarkColors;
   const win = new BrowserWindow({
     width: b.width || 1280, height: b.height || 800, x: b.x, y: b.y,
-    minWidth: 480, minHeight: 360,
+    minWidth: 760, minHeight: 560,
     backgroundColor: dark ? '#161616' : '#f7f7f5',
     title: 'Majster', show: false,
     ...(isWin && !app.isPackaged ? { icon: path.join(__dirname, 'build', 'icon-win.png') } : {}),
@@ -133,20 +265,25 @@ function createWindow() {
   win.once('ready-to-show', () => win.show());
   const remember = () => { if (!win.isMaximized() && !win.isMinimized() && !win.isFullScreen()) settings.bounds = win.getBounds(); settings.maximized = win.isMaximized(); saveSettings(); };
   win.on('resize', remember); win.on('move', remember);
-  win.on('close', () => saveSettings(true));
+  win.on('close', () => { saveSettings(true); gotowe = false; });
   win.on('enter-full-screen', () => win.webContents.send('fullscreen', true));
   win.on('leave-full-screen', () => win.webContents.send('fullscreen', false));
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', e => e.preventDefault());
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  // przeładowane okno musi najpierw zgłosić gotowość, inaczej zgubiłoby kliknięty plik
+  win.webContents.on('did-start-navigation', d => { if (d.isMainFrame && !d.isSameDocument) gotowe = false; });
+  win.loadURL(ADRES);
   return win;
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
-  app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+  app.on('second-instance', (e, argv, cwd) => { const f = zArgumentow(argv, cwd); if (f) { otworzZSystemu(f); return; } const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
   app.whenReady().then(() => {
+    protocol.handle('majster', podaj);
     loadSettings(); setMenu();
+    if (settings.file) dozwolone.add(klucz(settings.file));
+    if (!isMac) { const f = zArgumentow(process.argv); if (f) { dozwolone.add(klucz(f)); czeka = klucz(f); } }
     if (isMac && !app.isPackaged) try { app.dock.setIcon(path.join(__dirname, 'build', 'icon.png')); } catch (e) {}   // uruchomienie z kodu; gotowy program ma ikonę w paczce
     createWindow();
     // sprawdzian działa bez sieci
