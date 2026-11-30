@@ -14,4 +14,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': types[extname(p)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
     res.end(body);
   } catch (e) { res.writeHead(404); res.end('nie ma'); }
-}).listen(port, () => console.log('Szpula (przeglądarka): http://localhost:' + port));
+}).listen(port, () => console.log('Majster (przeglądarka): http://localhost:' + port));

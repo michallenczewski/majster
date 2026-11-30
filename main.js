@@ -1,4 +1,4 @@
-// Szpula — proces główny: okno, ustawienia na dysku i aktualizacje. Szkielet przeniesiony z Kajetu (MIT).
+// Majster — proces główny: okno, ustawienia na dysku i aktualizacje. Szkielet przeniesiony z Kajetu (MIT).
 // Szczegóły w ARCHITEKTURA.md.
 const { app, BrowserWindow, ipcMain, shell, net, nativeTheme, Menu, screen } = require('electron');
 const path = require('path');
@@ -31,7 +31,7 @@ ipcMain.on('chrome-colors', (e, bg, fg) => {
 });
 
 /* ---------- aktualizacje (z Kajetu) ---------- */
-const REPO = 'michallenczewski/szpula';
+const REPO = 'michallenczewski/majster';
 let upd = { state: 'idle' };
 const verNum = v => String(v || '').replace(/^v/, '').split('.').map(n => parseInt(n, 10) || 0);
 const newer = (a, b) => { const x = verNum(a), y = verNum(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
@@ -41,7 +41,7 @@ const updBusy = () => upd && /^(downloading|ready|opened)$/.test(upd.state);
 async function updCheck() {
   if (updBusy()) { tellAll('update-status', upd); return upd; }
   try {
-    const r = await net.fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { 'User-Agent': 'Szpula' } });
+    const r = await net.fetch('https://api.github.com/repos/' + REPO + '/releases/latest', { headers: { 'User-Agent': 'Majster' } });
     if (r.status === 404) { if (!updBusy()) upd = { state: 'none' }; upd.current = app.getVersion(); tellAll('update-status', upd); return upd; }   // nie ma jeszcze żadnego wydania
     if (!r.ok) throw new Error('GitHub ' + r.status);
     const j = await r.json(), v = String(j.tag_name || '').replace(/^v/, '');
@@ -53,7 +53,7 @@ async function updCheck() {
   upd.current = app.getVersion(); tellAll('update-status', upd); return upd;
 }
 // błąd idzie do okna jako kod (network, incomplete, checksum, save, disk), a okno tłumaczy go przez _t
-const codeErr = (code, detail) => Object.assign(new Error(detail || code), { szpulaCode: code });
+const codeErr = (code, detail) => Object.assign(new Error(detail || code), { majsterCode: code });
 async function updInstall() {
   if (upd.state === 'opened' && upd.file) { shell.openPath(upd.file); return true; }   // Mac: ponowne otwarcie pobranego obrazu dysku
   if (upd.state !== 'available') return false;   // jedno pobieranie naraz
@@ -64,7 +64,7 @@ async function updInstall() {
   const ac = new AbortController(); let lastByte = Date.now(), diskErr = false;
   const stall = setInterval(() => { if (Date.now() - lastByte > 30000) ac.abort(); }, 5000);
   try {
-    let r; try { r = await net.fetch(u.url, { headers: { 'User-Agent': 'Szpula' }, signal: ac.signal }); } catch (err) { throw codeErr('network', err.message); }
+    let r; try { r = await net.fetch(u.url, { headers: { 'User-Agent': 'Majster' }, signal: ac.signal }); } catch (err) { throw codeErr('network', err.message); }
     if (!r.ok || !r.body) throw codeErr('network', 'HTTP ' + r.status);
     const hash = crypto.createHash('sha256'); let last = 0;
     const src = Readable.fromWeb(r.body);
@@ -76,7 +76,7 @@ async function updInstall() {
     if (u.sha256 && hash.digest('hex') !== u.sha256) throw codeErr('checksum');
     await fsp.rename(file + '.part', file);
   } catch (err) {
-    fsp.unlink(file + '.part').catch(() => {}); u.state = 'available'; u.error = err.szpulaCode || 'disk'; u.detail = err.message; tellAll('update-status', u); return false;
+    fsp.unlink(file + '.part').catch(() => {}); u.state = 'available'; u.error = err.majsterCode || 'disk'; u.detail = err.message; tellAll('update-status', u); return false;
   } finally { clearInterval(stall); }
   if (isWin) {
     u.state = 'ready'; tellAll('update-status', u);
@@ -94,13 +94,13 @@ ipcMain.handle('update-install', () => updInstall());
 const dict = {};
 try { new Function('window', fs.readFileSync(path.join(__dirname, 'renderer', 'lang', 'en.js'), 'utf8'))(dict); } catch (e) {}
 let lang = 'pl';
-const _t = s => (lang === 'en' && dict.SZPULA_EN && dict.SZPULA_EN[s]) || s;
+const _t = s => (lang === 'en' && dict.MAJSTER_EN && dict.MAJSTER_EN[s]) || s;
 ipcMain.on('lang', (e, l) => { const v = l === 'en' ? 'en' : 'pl'; if (v !== lang) { lang = v; setMenu(); } });
 function setMenu() {
   if (!isMac) { Menu.setApplicationMenu(null); return; }
   const sep = { type: 'separator' }, r = (role, label) => ({ role, label });
   const t = [
-    { label: 'Szpula', submenu: [r('about', _t('O programie Szpula')), sep, r('hide', _t('Ukryj Szpulę')), r('hideOthers', _t('Ukryj pozostałe')), r('unhide', _t('Pokaż wszystkie')), sep, r('quit', _t('Zakończ Szpulę'))] },
+    { label: 'Majster', submenu: [r('about', _t('O programie Majster')), sep, r('hide', _t('Ukryj Majstra')), r('hideOthers', _t('Ukryj pozostałe')), r('unhide', _t('Pokaż wszystkie')), sep, r('quit', _t('Zakończ Majstra'))] },
     { label: _t('Edycja'), submenu: [r('undo', _t('Cofnij')), r('redo', _t('Ponów')), sep, r('cut', _t('Wytnij')), r('copy', _t('Kopiuj')), r('paste', _t('Wklej')), r('selectAll', _t('Zaznacz wszystko'))] },
     { label: _t('Widok'), submenu: [r('togglefullscreen', _t('Pełny ekran'))] },
     { label: _t('Okno'), role: 'window', submenu: [r('minimize', _t('Minimalizuj')), r('zoom', _t('Powiększ')), r('close', _t('Zamknij')), sep, r('front', _t('Wszystkie okna na wierzch'))] },
@@ -123,7 +123,7 @@ function createWindow() {
     width: b.width || 1280, height: b.height || 800, x: b.x, y: b.y,
     minWidth: 480, minHeight: 360,
     backgroundColor: dark ? '#161616' : '#f7f7f5',
-    title: 'Szpula', show: false,
+    title: 'Majster', show: false,
     ...(isWin && !app.isPackaged ? { icon: path.join(__dirname, 'build', 'icon-win.png') } : {}),
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 19 } }
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: dark ? '#161616' : '#f7f7f5', symbolColor: dark ? '#c4c4c1' : '#4a4945', height: 52 } }),
@@ -150,7 +150,7 @@ else {
     if (isMac && !app.isPackaged) try { app.dock.setIcon(path.join(__dirname, 'build', 'icon.png')); } catch (e) {}   // uruchomienie z kodu; gotowy program ma ikonę w paczce
     createWindow();
     // sprawdzian działa bez sieci
-    if (!process.env.SZPULA_SPRAWDZIAN) { setTimeout(updCheck, 15000); setInterval(updCheck, 6 * 3600 * 1000); }
+    if (!process.env.MAJSTER_SPRAWDZIAN) { setTimeout(updCheck, 15000); setInterval(updCheck, 6 * 3600 * 1000); }
     app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
   });
   app.on('window-all-closed', () => { if (!isMac) app.quit(); });

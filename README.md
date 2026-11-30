@@ -1,8 +1,8 @@
-# Szpula
+# Majster
 
-Program do przygotowywania wydruków 3D z modeli parametrycznych, dla macOS i Windows. Należy do tej samej rodziny małych programów co [Gapa](https://github.com/michallenczewski/gapa), Modo, Blat, Rysio i Kajet.
+Program do dopracowywania parametrycznych modeli do druku 3D, dla macOS i Windows. Samo drukowanie odbywa się w Bambu Studio. Należy do tej samej rodziny małych programów co [Gapa](https://github.com/michallenczewski/gapa), Modo, Blat, Rysio i Kajet.
 
-**Szpula jest w budowie.** Na razie ma okno z płytą drukarki Bambu Lab P1S, jasny i ciemny motyw oraz polską i angielską wersję. Przepisów, wymiarów i druku jeszcze nie ma.
+**Majster jest w budowie.** Na razie ma okno z płytą drukarki Bambu Lab P1S, jasny i ciemny motyw oraz polską i angielską wersję. Przepisów, wymiarów, eksportu i otwierania części w Bambu Studio jeszcze nie ma.
 
 ## Uruchamianie z kodu
 

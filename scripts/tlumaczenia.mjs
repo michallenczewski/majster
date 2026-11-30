@@ -10,7 +10,7 @@ const call = /_t\(([^()]*)\)/g, lit = /(['"])((?:\\.|(?!\1).)*)\1/g;
 for (const f of files) for (const m of readFileSync(join(root, f), 'utf8').matchAll(call)) for (const l of m[1].matchAll(lit)) if (!/[=!]=\s*$/.test(m[1].slice(0, l.index))) used.add(l[2].replace(/\\(.)/g, '$1'));
 for (const m of readFileSync(join(root, 'renderer/index.html'), 'utf8').matchAll(/data-(?:t|tp|tip)="([^"]+)"/g)) used.add(m[1]);
 const window = {}; new Function('window', readFileSync(join(root, 'renderer/lang/en.js'), 'utf8'))(window);
-const dict = window.SZPULA_EN || {};
+const dict = window.MAJSTER_EN || {};
 // napisy podawane do _t przez zmienną (np. lista skrótów) stoją w kodzie jako zwykłe literały
 const code = files.map(f => readFileSync(join(root, f), 'utf8')).join('\n'), asLiteral = k => ["'", '"'].some(q => code.includes(q + k + q));
 const missing = [...used].filter(k => !(k in dict)), unused = Object.keys(dict).filter(k => !used.has(k) && !asLiteral(k));

@@ -1,4 +1,4 @@
-// Szpula — most między oknem a procesem głównym. Wersja przeglądarkowa ma ten sam zestaw w renderer/web-api.js.
+// Majster — most między oknem a procesem głównym. Wersja przeglądarkowa ma ten sam zestaw w renderer/web-api.js.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('api', {
   platform: process.platform,

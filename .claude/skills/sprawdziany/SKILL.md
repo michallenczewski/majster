@@ -1,6 +1,6 @@
 ---
 name: sprawdziany
-description: Automatyczne sprawdzenie Szpuli w prawdziwym programie. Używaj po zmianie w main.js, preload.js albo w widoku 3D oraz gdy naprawiasz zgłoszony błąd.
+description: Automatyczne sprawdzenie Majstra w prawdziwym programie. Używaj po zmianie w main.js, preload.js albo w widoku 3D oraz gdy naprawiasz zgłoszony błąd.
 ---
 
 # Sprawdziany

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Szpula — makieta głównego okna</title>
+<title>Majster — makieta głównego okna</title>
 <!-- MAKIETA do akceptacji, nie kod programu. Kolory i wymiary z Modo/Gapy, reakcje przycisków z rodzina/wzorzec_przyciskow.html.
      Bryły są uproszczone (złożone z kawałków, bez prawdziwych operacji na bryłach), ale liczone ze wzorów z ps2026_filtr_grid.scad. -->
 <style>
@@ -137,7 +137,7 @@ input.tg:checked{background:var(--text)}input.tg:checked::after{transform:transl
 <header>
   <div class="lights" aria-hidden="true"><i></i><i></i><i></i></div>
   <button id="recBtn" class="tb" aria-haspopup="menu"><span>Kołnierz PS 2026</span><svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg></button>
-  <span id="fname">lampa w salonie.szpula</span>
+  <span id="fname">lampa w salonie.majster</span>
   <div class="gap"></div>
   <div class="seg" id="modes" role="group" aria-label="Widok">
     <button data-m="zlozone" class="on">Złożone</button><button data-m="rozlozone">Rozłożone</button><button data-m="stol">Stół</button>
@@ -538,7 +538,7 @@ function openMenu(btn, items, left) {
 $('#recBtn').onclick = e => openMenu(e.currentTarget, [{ t: 'Kołnierz PS 2026', on: true, f() {} }, '-', { t: 'Pokaż folder przepisów' }, '-',
   { t: 'Otwórz…', k: K('⌘O', 'Ctrl+O') }, { t: 'Zapisz', k: K('⌘S', 'Ctrl+S') }, { t: 'Zapisz jako…', k: K('⇧⌘S', 'Ctrl+Shift+S') }], true);
 $('#setBtn').onclick = e => openMenu(e.currentTarget, [...[['light', 'Jasny motyw'], ['dark', 'Ciemny motyw'], ['system', 'Motyw jak w systemie']].map(([k, t]) => ({ t, on: themePref === k, f: () => applyTheme(k) })), '-',
-  { t: 'Skróty klawiszowe', k: '?', f: keysInfo }, '-', { t: 'Język: polski' }, { t: 'Położenie Bambu Studio…' }, '-', { ver: 'Szpula 0.1.0' }, { t: 'Sprawdź aktualizacje' }]);
+  { t: 'Skróty klawiszowe', k: '?', f: keysInfo }, '-', { t: 'Język: polski' }, { t: 'Położenie Bambu Studio…' }, '-', { ver: 'Majster 0.1.0' }, { t: 'Sprawdź aktualizacje' }]);
 $('#setPick').onclick = e => openMenu(e.currentTarget, Object.keys(PRE).map(n => ({ t: n, on: n === curPreset, f: () => load(n) })), true);
 $('#savePreset').onclick = e => { zagraj(e.currentTarget, 'tak'); toast('W programie wpiszesz tu nazwę ustawienia'); };
 $('#printBtn').onclick = () => toast('W programie płyta otworzy się teraz w Bambu Studio');
@@ -577,7 +577,7 @@ document.addEventListener('pointerout', e => { const el = e.target.closest && e.
 addEventListener('pointerdown', hintHide, true); addEventListener('wheel', hintHide, { passive: true });
 
 applyTheme(); rebuild(); if (gl) { fit(); requestAnimationFrame(frame); }
-window.szpulaTest = { P, B, scene, boundsOf, ap, dims, setMode, load, applyTheme };
+window.majsterTest = { P, B, scene, boundsOf, ap, dims, setMode, load, applyTheme };
 </script>
 </body>
 </html>

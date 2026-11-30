@@ -1,4 +1,4 @@
-// Szpula — widok 3D: scena three.js, kamera, nawigacja i płyta drukarki. Milimetry, oś Z w górę.
+// Majster — widok 3D: scena three.js, kamera, nawigacja i płyta drukarki. Milimetry, oś Z w górę.
 // Rysuje tylko wtedy, gdy coś się zmieniło (redraw). Tabela ruchów jest w ARCHITEKTURA.md.
 import * as THREE from './vendor/three.module.js';
 

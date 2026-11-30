@@ -1,11 +1,11 @@
 // Napisy: w kodzie po polsku, przez _t(); wersja angielska w lang/en.js. Domyślnie polski, zmiana w ustawieniach.
 'use strict';
 let _lang = 'pl';
-try { if (localStorage.getItem('szpula.lang') === 'en') _lang = 'en'; } catch (e) {}
-function _t(s) { return _lang === 'en' && window.SZPULA_EN && SZPULA_EN[s] ? SZPULA_EN[s] : s; }
+try { if (localStorage.getItem('majster.lang') === 'en') _lang = 'en'; } catch (e) {}
+function _t(s) { return _lang === 'en' && window.MAJSTER_EN && MAJSTER_EN[s] ? MAJSTER_EN[s] : s; }
 function setLang(l) {
   _lang = l === 'en' ? 'en' : 'pl';
-  try { localStorage.setItem('szpula.lang', _lang); } catch (e) {}
+  try { localStorage.setItem('majster.lang', _lang); } catch (e) {}
   translateDom();
 }
 // napisy stałe w HTML: data-t (treść) i data-tip (podpowiedź, zarazem nazwa dla czytnika ekranu)

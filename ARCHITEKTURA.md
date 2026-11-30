@@ -1,6 +1,6 @@
-# Architektura Szpuli
+# Architektura Majstra
 
-Stan na 30 listopada 2026: etap 1 z `SZPULA_BRIEF.md` (okno, belka, ustawienia, motywy, języki, widok 3D z płytą drukarki). Przepisów, Manifolda, panelu wymiarów i druku jeszcze nie ma.
+Stan na 30 listopada 2026: etap 1 z `SZPULA_BRIEF.md` (okno, belka, ustawienia, motywy, języki, widok 3D z płytą drukarki). Przepisów, Manifolda, panelu wymiarów, eksportu i otwierania części w Bambu Studio jeszcze nie ma.
 
 ## Z czego się składa
 
@@ -11,7 +11,7 @@ Electron i JavaScript w modułach, bez kroku budowania. Ta sama zawartość `ren
 | `main.js` | okno i jego położenie, menu na Macu, ustawienia na dysku, aktualizacje |
 | `preload.js` | most `window.api` między oknem a `main.js` |
 | `renderer/web-api.js` | zastępczy most dla wersji przeglądarkowej |
-| `renderer/app.js` | ustawienia, motyw, skróty, aktualizacje, polecenia testowe `window.szpulaTest` |
+| `renderer/app.js` | ustawienia, motyw, skróty, aktualizacje, polecenia testowe `window.majsterTest` |
 | `renderer/ui.js` | wspólne reakcje przycisków, podpowiedzi, menu i komunikaty |
 | `renderer/viewer.js` | scena three.js, kamera, nawigacja, płyta drukarki |
 | `renderer/i18n.js`, `renderer/lang/en.js` | funkcja `_t` i angielski słownik |
@@ -30,7 +30,7 @@ Milimetry, oś Z w górę, pole widzenia 35°. Płyta P1S ma 256 × 256 mm i śr
 | gładzik: dwa palce / z ⇧ / szczypanie | obrót / przesuwanie / przybliżanie |
 | Z | pokaż wszystko |
 
-W Modo lewy przycisk należy do wybranego narzędzia; Szpula nie ma narzędzi, więc obraca nim widok. Przy przesuwaniu chwycony punkt trzyma się kursora; na gładziku liczy się punkt na środku widoku. Z Modo są wartości: obrót 0,006 rad na piksel (na gładziku razy 0,6), przybliżanie 0,0018 na jednostkę kółka i 0,0072 przy szczypaniu, pochylenie do 1,55 rad. Kod jest osobny: powstał z makiety Szpuli.
+W Modo lewy przycisk należy do wybranego narzędzia; Majster nie ma narzędzi, więc obraca nim widok. Przy przesuwaniu chwycony punkt trzyma się kursora; na gładziku liczy się punkt na środku widoku. Z Modo są wartości: obrót 0,006 rad na piksel (na gładziku razy 0,6), przybliżanie 0,0018 na jednostkę kółka i 0,0072 przy szczypaniu, pochylenie do 1,55 rad. Kod jest osobny: powstał z makiety Majstra.
 
 Rozpoznawanie kółka i gładzika (`Viewer.wheel`) opiera się na kształcie zdarzeń przeglądarki. Gdy w trakcie ruchu na gładziku (przerwa do 250 ms) trafi się zdarzenie podobne do kółka, nadal należy do gładzika. Zdarzenie z Ctrl zawsze przybliża, z ograniczeniem siły.
 
@@ -40,7 +40,7 @@ Rozpoznawanie kółka i gładzika (`Viewer.wheel`) opiera się na kształcie zda
 
 ## Aktualizacje
 
-Kod z Kajetu: najnowsze wydanie `michallenczewski/szpula` na GitHubie, plik według nazwy `Szpula-<wersja>-win-x64.exe` albo `Szpula-<wersja>-mac-<arm64|x64>.dmg`, sprawdzenie rozmiaru i sumy kontrolnej. Odpowiedź 404 (brak wydań) oznacza brak nowszej wersji. Budowania instalatorów jeszcze nie ma.
+Kod z Kajetu: najnowsze wydanie `michallenczewski/majster` na GitHubie, plik według nazwy `Majster-<wersja>-win-x64.exe` albo `Majster-<wersja>-mac-<arm64|x64>.dmg`, sprawdzenie rozmiaru i sumy kontrolnej. Odpowiedź 404 (brak wydań) oznacza brak nowszej wersji. Budowania instalatorów jeszcze nie ma.
 
 ## Skąd są gotowe części
 

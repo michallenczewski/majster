@@ -1,4 +1,4 @@
-// Szpula — okno: motyw, język, ustawienia, skróty, aktualizacje i polecenia testowe (window.szpulaTest).
+// Majster — okno: motyw, język, ustawienia, skróty, aktualizacje i polecenia testowe (window.majsterTest).
 import { $, isMac, keyText, zagraj, toast, toggleMenu, refreshMenu, closeMenu, menuOpen } from './ui.js';
 import { Viewer, BED } from './viewer.js';
 
@@ -10,8 +10,8 @@ root.classList.remove('frame-web');
 root.classList.add(api.web ? 'frame-web' : isMac ? 'frame-mac' : 'frame-win');
 api.onFullscreen(v => root.classList.toggle('fs', v));
 const store = {
-  get(k, d) { try { return localStorage.getItem('szpula.' + k) || d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem('szpula.' + k, v); } catch (e) {} },
+  get(k, d) { try { return localStorage.getItem('majster.' + k) || d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('majster.' + k, v); } catch (e) {} },
 };
 
 /* ---------- widok ---------- */
@@ -67,13 +67,13 @@ function settingsRows() {
     theme(_t('Jasny motyw'), 'light'), theme(_t('Ciemny motyw'), 'dark'), theme(_t('Motyw jak w systemie'), 'system'), '-',
     { t: _t('Skróty klawiszowe'), k: '?', f: () => toggleKeys(true) }, '-',
     { t: 'Polski', on: _lang === 'pl', f: () => changeLang('pl') }, { t: 'English', on: _lang === 'en', f: () => changeLang('en') }, '-',
-    { info: 'Szpula ' + (upd.current || '') },
+    { info: 'Majster ' + (upd.current || '') },
   ];
   const inst = () => api.updateInstall();
   if (upd.state === 'available') rows.push({ t: _t('Zainstaluj wersję') + ' ' + upd.version, acc: true, f: inst });
   else if (upd.state === 'downloading') rows.push({ info: _t('Pobieram wersję') + ' ' + upd.version + (upd.size ? ': ' + Math.min(100, Math.round((upd.got || 0) / upd.size * 100)) + '%' : '') });
   else if (upd.state === 'ready') rows.push({ info: _t('Instaluję…') });
-  else if (upd.state === 'opened') rows.push({ t: _t('Przeciągnij Szpulę do Programów'), acc: true, f: inst });
+  else if (upd.state === 'opened') rows.push({ t: _t('Przeciągnij Majstra do Programów'), acc: true, f: inst });
   else rows.push({ t: _t('Sprawdź aktualizacje'), f: checkUpdates });
   return rows;
 }
@@ -182,7 +182,7 @@ async function sprawdziany() {
   } finally { closeMenu(); toggleKeys(false); setTheme(keep.theme); changeLang(keep.lang); if (viewer) viewer.fit(true); }
   return bad;
 }
-window.szpulaTest = {
+window.majsterTest = {
   state, sprawdziany, theme: setTheme, lang: changeLang, keys: toggleKeys,
   settings: () => toggleMenu($('#setBtn'), settingsRows()), updState: updShow,
   fit: () => viewer.fit(), orbit: (dx, dy) => viewer.orbit(dx, dy), pan: (dx, dy) => viewer.pan(dx, dy), zoom: (x, y, k) => viewer.zoom(x, y, k),

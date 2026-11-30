@@ -1,6 +1,6 @@
 ---
 name: tlumaczenia
-description: Jak dodać napis do Szpuli, żeby działał po polsku i po angielsku. Używaj przy każdym nowym albo zmienionym napisie.
+description: Jak dodać napis do Majstra, żeby działał po polsku i po angielsku. Używaj przy każdym nowym albo zmienionym napisie.
 ---
 
 # Tłumaczenia

@@ -1,8 +1,8 @@
 {
-  "name": "szpula",
-  "productName": "Szpula",
+  "name": "majster",
+  "productName": "Majster",
   "version": "0.1.0",
-  "description": "Szpula — wydruki 3D z modeli parametrycznych",
+  "description": "Majster — dopracowywanie parametrycznych modeli do druku 3D",
   "author": "Michał Lenczewski",
   "license": "MIT",
   "private": true,
