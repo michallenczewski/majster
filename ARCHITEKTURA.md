@@ -34,6 +34,12 @@ W Modo lewy przycisk należy do wybranego narzędzia; Majster nie ma narzędzi, 
 
 Rozpoznawanie kółka i gładzika (`Viewer.wheel`) opiera się na kształcie zdarzeń przeglądarki. Gdy w trakcie ruchu na gładziku (przerwa do 250 ms) trafi się zdarzenie podobne do kółka, nadal należy do gładzika. Zdarzenie z Ctrl zawsze przybliża, z ograniczeniem siły.
 
+## Model PS 2026 poza programem
+
+Zanim powstanie silnik przepisów, `scripts/model-ps2026.mjs` liczy kołnierz w Manifoldzie 1:1 z `ps2026_filtr_grid.scad`, zapisuje 3MF i STL do `modele/ps2026-domyslne/` (poza repozytorium) i wypisuje kontrolę kolizji oraz druku w powietrzu. Manifold (Apache-2.0) i fflate (MIT) bierze z Modo; do programu trafią razem z silnikiem, z licencjami. Wymiary lampy są niezmierzone.
+
+Wynik z 30 listopada 2026 dla wartości domyślnych: haczyk trafia w kieszonkę, występy mieszczą się pod półkami, a w pozycji zamkniętej nic się nie zderza. Do poprawy: ząbek zderza się z występem podczas obrotu (wystaje 0,8 mm przy luzie 0,15 mm), a w ułożeniu do druku półka (od 3,6 mm) i języczek (od 9,6 mm) zaczynają się w powietrzu.
+
 ## Ikona
 
 Źródłem jest `projekt/logo/ikona.svg` (kręty labirynt z jednej linii, wybór Michała z 30 listopada 2026). `scripts/ikony.js` (układ z Kajetu, MIT) robi z niego `build/icon-win.png` i `build/icon.png` i mierzy zasięg tła: 0–1023 i 100–923. Program uruchomiony z kodu bierze ikonę z tych plików.
