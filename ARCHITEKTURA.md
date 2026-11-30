@@ -34,6 +34,10 @@ W Modo lewy przycisk należy do wybranego narzędzia; Szpula nie ma narzędzi, w
 
 Rozpoznawanie kółka i gładzika (`Viewer.wheel`) opiera się na kształcie zdarzeń przeglądarki. Gdy w trakcie ruchu na gładziku (przerwa do 250 ms) trafi się zdarzenie podobne do kółka, nadal należy do gładzika. Zdarzenie z Ctrl zawsze przybliża, z ograniczeniem siły.
 
+## Ikona
+
+Źródłem jest `projekt/logo/ikona.svg` (kręty labirynt z jednej linii, wybór Michała z 30 listopada 2026). `scripts/ikony.js` (układ z Kajetu, MIT) robi z niego `build/icon-win.png` i `build/icon.png` i mierzy zasięg tła: 0–1023 i 100–923. Program uruchomiony z kodu bierze ikonę z tych plików.
+
 ## Aktualizacje
 
 Kod z Kajetu: najnowsze wydanie `michallenczewski/szpula` na GitHubie, plik według nazwy `Szpula-<wersja>-win-x64.exe` albo `Szpula-<wersja>-mac-<arm64|x64>.dmg`, sprawdzenie rozmiaru i sumy kontrolnej. Odpowiedź 404 (brak wydań) oznacza brak nowszej wersji. Budowania instalatorów jeszcze nie ma.

@@ -124,6 +124,7 @@ function createWindow() {
     minWidth: 480, minHeight: 360,
     backgroundColor: dark ? '#161616' : '#f7f7f5',
     title: 'Szpula', show: false,
+    ...(isWin && !app.isPackaged ? { icon: path.join(__dirname, 'build', 'icon-win.png') } : {}),
     ...(isMac ? { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 18, y: 19 } }
       : { titleBarStyle: 'hidden', titleBarOverlay: { color: dark ? '#161616' : '#f7f7f5', symbolColor: dark ? '#c4c4c1' : '#4a4945', height: 52 } }),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
@@ -146,6 +147,7 @@ else {
   app.on('second-instance', () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
   app.whenReady().then(() => {
     loadSettings(); setMenu();
+    if (isMac && !app.isPackaged) try { app.dock.setIcon(path.join(__dirname, 'build', 'icon.png')); } catch (e) {}   // uruchomienie z kodu; gotowy program ma ikonę w paczce
     createWindow();
     // sprawdzian działa bez sieci
     if (!process.env.SZPULA_SPRAWDZIAN) { setTimeout(updCheck, 15000); setInterval(updCheck, 6 * 3600 * 1000); }
