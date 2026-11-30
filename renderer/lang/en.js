@@ -1,0 +1,23 @@
+// Słownik angielski: klucz = napis polski z _t(...). Sprawdza go scripts/tlumaczenia.mjs.
+window.SZPULA_EN = {
+  'Ustawienia': 'Settings', 'Widok 3D': '3D view',
+  'Jasny motyw': 'Light theme', 'Ciemny motyw': 'Dark theme', 'Motyw jak w systemie': 'Match system theme',
+  'Skróty klawiszowe': 'Keyboard shortcuts', 'Zamknij': 'Close',
+  'Widok': 'View', 'Pokaż wszystko': 'Show all', 'Obrót': 'Orbit', 'Przesuwanie': 'Pan', 'Przybliżanie': 'Zoom',
+  'O programie Szpula': 'About Szpula', 'Ukryj Szpulę': 'Hide Szpula', 'Ukryj pozostałe': 'Hide Others', 'Pokaż wszystkie': 'Show All', 'Zakończ Szpulę': 'Quit Szpula',
+  'Edycja': 'Edit', 'Cofnij': 'Undo', 'Ponów': 'Redo', 'Wytnij': 'Cut', 'Kopiuj': 'Copy', 'Wklej': 'Paste', 'Zaznacz wszystko': 'Select All',
+  'Pełny ekran': 'Full Screen', 'Okno': 'Window', 'Minimalizuj': 'Minimize', 'Powiększ': 'Zoom', 'Wszystkie okna na wierzch': 'Bring All to Front',
+  'Rozwój': 'Develop', 'Odśwież': 'Reload', 'Narzędzia programisty': 'Developer Tools',
+  'przeciąganie': 'drag', 'Mysz': 'Mouse', 'Gładzik': 'Trackpad',
+  'lewy lub środkowy przycisk': 'left or middle button', 'prawy przycisk': 'right button', 'kółko': 'wheel',
+  'dwa palce': 'two fingers', 'szczypanie': 'pinch',
+  'Nowa wersja': 'New version', 'Zainstaluj wersję': 'Install version', 'Pobieram wersję': 'Downloading version',
+  'Instaluję…': 'Installing…', 'Przeciągnij Szpulę do Programów': 'Drag Szpula to Applications',
+  'Sprawdź aktualizacje': 'Check for updates', 'Sprawdzam aktualizacje…': 'Checking for updates…',
+  'Dostępna wersja': 'Version available:', 'zainstalujesz ją w ustawieniach': 'install it from Settings',
+  'Nie ma nowszej wersji': 'There is no newer version', 'Nie udało się sprawdzić aktualizacji': 'Could not check for updates',
+  'Nie udało się pobrać aktualizacji': 'Could not download the update',
+  'brak połączenia': 'no connection', 'pobrany plik jest niepełny': 'the downloaded file is incomplete',
+  'pobrany plik jest uszkodzony': 'the downloaded file is damaged', 'nie udało się zapisać pliku': 'the file could not be saved',
+  'Nie udało się uruchomić widoku 3D': 'Could not start the 3D view',
+};

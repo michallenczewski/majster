@@ -1,0 +1,19 @@
+{
+  "name": "szpula",
+  "productName": "Szpula",
+  "version": "0.1.0",
+  "description": "Szpula — wydruki 3D z modeli parametrycznych",
+  "author": "Michał Lenczewski",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "web": "node scripts/serve.mjs",
+    "tlumaczenia": "node scripts/tlumaczenia.mjs",
+    "sprawdzian": "electron scripts/sprawdzian-program.js"
+  },
+  "devDependencies": {
+    "electron": "^42.0.0"
+  }
+}

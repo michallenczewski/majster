@@ -1,0 +1,12 @@
+---
+name: test-w-przegladarce
+description: Jak sprawdzić zmianę w oknie Szpuli w przeglądarce. Używaj po każdej zmianie widocznej w interfejsie, przed zapisem zmian w repozytorium.
+---
+
+# Test w przeglądarce
+
+1. Uruchom `~/.local/node/bin/node scripts/serve.mjs` (http://localhost:8773, bez pamięci podręcznej). Okno: 1280 × 800, potem wąskie 480 × 600.
+2. Steruj przez `window.szpulaTest`: `state()`, `theme('light' | 'dark' | 'system')`, `lang('pl' | 'en')`, `settings()`, `keys(true | false)`, `fit()`, `orbit(dx, dy)`, `pan(dx, dy)`, `zoom(x, y, k)`.
+3. `szpulaTest.sprawdziany()` ma zwrócić pustą listę, a konsola ma być bez błędów.
+4. Zmianę wyglądu obejrzyj w jasnym i ciemnym motywie oraz w obu językach. Układ paska na Macu i Windows sprawdzisz, zmieniając klasę `frame-web` na `<html>` na `frame-mac` albo `frame-win`.
+5. Przeglądarka nie sprawdza okna, menu systemowego ani aktualizacji — do tego jest umiejętność `sprawdziany`.
