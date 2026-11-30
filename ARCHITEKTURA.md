@@ -40,7 +40,7 @@ Rozpoznawanie kółka i gładzika (`Viewer.wheel`) opiera się na kształcie zda
 
 ## Aktualizacje
 
-Kod z Kajetu: najnowsze wydanie `michallenczewski/majster` na GitHubie, plik według nazwy `Majster-<wersja>-win-x64.exe` albo `Majster-<wersja>-mac-<arm64|x64>.dmg`, sprawdzenie rozmiaru i sumy kontrolnej. Odpowiedź 404 (brak wydań) oznacza brak nowszej wersji. Budowania instalatorów jeszcze nie ma.
+Kod z Kajetu: najnowsze wydanie `michallenczewski/majster` na GitHubie, plik według nazwy `Majster-<wersja>-win-x64.exe` albo `Majster-<wersja>-mac-<arm64|x64>.dmg`, sprawdzenie rozmiaru i sumy kontrolnej. Odpowiedź 404 (brak wydań) oznacza brak nowszej wersji. Instalator na ten Mac (Apple) robi `scripts/instalka-mac.sh`; niczego nie publikuje. Wydań na GitHubie i instalatorów dla Windows jeszcze nie ma.
 
 ## Skąd są gotowe części
 

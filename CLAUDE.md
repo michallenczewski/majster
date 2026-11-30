@@ -15,6 +15,7 @@ Majster służy do dopracowywania parametrycznych modeli („przepisów”): zmi
 - Zmiana w procesie głównym albo w widoku 3D: `sprawdziany` (prawdziwy program).
 - Zgłoszony błąd najpierw staje się przypadkiem w sprawdzianach, potem go naprawiamy.
 - Nowy napis: `tlumaczenia`.
+- Instalator na Maca: tylko na prośbę Michała (`instalka-mac`).
 - Większą zmianę daj przed zapisem pomocnikowi `recenzent`.
 
 ## Zasady kodu
